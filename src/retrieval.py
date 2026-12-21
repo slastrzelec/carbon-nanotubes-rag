@@ -12,7 +12,7 @@ import logging
 
 import faiss
 import numpy as np
-from sentence_transformers import SentenceTransformer
+from fastembed import TextEmbedding  # ONNX Runtime zamiast PyTorch: ~kilkaset MB mniej RAM na starcie
 from rank_bm25 import BM25Okapi
 
 from src import config
@@ -26,7 +26,9 @@ class Retriever:
         with open(chunks_meta_path, "r", encoding="utf-8") as f:
             self.chunks_meta: list[dict] = json.load(f)
 
-        self.embed_model = SentenceTransformer(config.EMBEDDING_MODEL_NAME)
+        # Ten sam model (all-MiniLM-L6-v2) co przy budowie indeksu FAISS w ingestion.py,
+        # ale uruchamiany przez ONNX Runtime — indeks pozostaje ważny, bez ponownego indeksowania.
+        self.embed_model = TextEmbedding(model_name=f"sentence-transformers/{config.EMBEDDING_MODEL_NAME}")
 
         # BM25 nad tymi samymi chunkami — indeks leksykalny obok wektorowego
         tokenized_corpus = [c["text"].lower().split() for c in self.chunks_meta]
@@ -34,7 +36,7 @@ class Retriever:
 
     def _dense_search(self, query: str, top_k: int) -> dict[int, float]:
         """Zwraca {chunk_index: znormalizowany_similarity_score}."""
-        query_emb = self.embed_model.encode([query]).astype("float32")
+        query_emb = np.array(list(self.embed_model.embed([query])), dtype="float32")
         faiss.normalize_L2(query_emb)  # spójne z normalizacją w ingestion.py
         scores, indices = self.index.search(query_emb, top_k)
 

@@ -1,0 +1,10 @@
+# Minimalne zależności obrazu API (Dockerfile.api) — bez PyTorch, Streamlit, PyMuPDF i narzędzi ewaluacji.
+# Pełny zestaw (ingestion, Streamlit, ewaluacja) pozostaje w requirements.txt.
+fastembed==0.9.1
+openai==3.3.1
+python-dotenv==1.2.3
+faiss-cpu==1.15.0
+numpy==2.2.6
+rank_bm25==0.2.2
+fastapi==0.141.1
+uvicorn==0.52.4
