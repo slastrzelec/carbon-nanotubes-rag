@@ -6,16 +6,12 @@ FROM python:3.10-slim
 
 WORKDIR /app
 
-# Install dependencies first (separate layer) so Docker can cache this step
-# and skip reinstalling everything when only application code changes.
-#
-# torch (a sentence-transformers dependency) defaults to a CUDA-enabled build
-# from PyPI, which is 800MB-2GB even though this container has no GPU access.
-# Installing the CPU-only build from PyTorch's own index instead keeps the
-# image small and the build fast.
-COPY requirements.txt .
-RUN pip install --no-cache-dir torch --extra-index-url https://download.pytorch.org/whl/cpu \
-    && pip install --no-cache-dir -r requirements.txt
+# Install dependencies first (separate layer) so Docker can cache this step.
+# The API needs only requirements-api.txt: query embeddings run on ONNX Runtime
+# (fastembed), so PyTorch is not installed at all — this is what keeps the
+# process under the 512 MB limit of the Render free tier.
+COPY requirements-api.txt .
+RUN pip install --no-cache-dir -r requirements-api.txt
 
 # Application code and the pre-built FAISS index (data/processed/).
 # data/raw/ is excluded via .dockerignore — not needed at runtime.
